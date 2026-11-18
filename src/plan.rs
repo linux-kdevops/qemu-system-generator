@@ -119,6 +119,9 @@ pub trait Paths {
     fn runtime_dir(&self, machine: &UnitName, program: &str) -> String;
     /// The socket the launcher listens on for a helper of the machine.
     fn helper_socket(&self, machine: &UnitName, program: &str, tag: &Tag) -> String;
+    /// A value of a helper's section, spelled for the helper's unit so
+    /// that it reads as it would in the machine's.
+    fn helper_value(&self, machine: &UnitName, value: &str) -> String;
 }
 
 #[cfg(test)]

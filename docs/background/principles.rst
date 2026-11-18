@@ -14,9 +14,11 @@ A ``[QEMU]`` line is a QEMU option: its key is the option's name without the
 dash, its value is passed on verbatim, and the lines keep the file's order.
 The generator never translates, validates or reorders them, and holds no list
 of QEMU options; QEMU is the validator and :cmd:`qemu-system-x86_64(1)` the
-documentation. ``[virtiofsd]`` follows the same rule for `virtiofsd`_. A line
-the generator reads to size or allow what the machine needs, such as ``m=``,
-``machine=`` or ``device=``, is still passed on as written.
+documentation. ``[virtiofsd]`` follows the same rule for `virtiofsd`_, except
+for ``%i`` and ``%I``: systemd would expand them to the daemon's instance
+there, so the generator writes them out as the machine's unit expands them.
+A line the generator reads to size or allow what the machine needs, such as
+``m=``, ``machine=`` or ``device=``, is still passed on as written.
 
 Zero tool at run time
 =====================

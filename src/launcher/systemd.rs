@@ -26,7 +26,7 @@ const SSH: &str = env!("SSH");
 /// Paths spelled with specifiers (`systemd.unit(5)`): `%t` is the
 /// runtime directory root of the manager that loads the unit and `%i`
 /// the instance, so one spelling serves both scopes. The machine name
-/// is `%i` of the machine's unit, so it is never written out.
+/// is `%i` of the machine's unit, so it is never written out there.
 pub struct SystemdPaths;
 
 impl Paths for SystemdPaths {
@@ -36,6 +36,33 @@ impl Paths for SystemdPaths {
 
     fn helper_socket(&self, _machine: &UnitName, program: &str, tag: &Tag) -> String {
         helper_socket_path(program, &format!("%i-{tag}"))
+    }
+
+    /// A helper's unit is the instance `<name>-<tag>`, so `%i` and `%I`
+    /// are written out as systemd expands them in the machine's unit:
+    /// the name, and the name with each dash as a slash
+    /// (`unit_name_unescape()` in `unit-name.c`; a `UnitName` holds no
+    /// backslash escape). `%%` and every other specifier are left for
+    /// systemd.
+    fn helper_value(&self, machine: &UnitName, value: &str) -> String {
+        let mut out = String::with_capacity(value.len());
+        let mut chars = value.chars();
+        while let Some(c) = chars.next() {
+            if c != '%' {
+                out.push(c);
+                continue;
+            }
+            match chars.next() {
+                Some('i') => out.push_str(machine.as_str()),
+                Some('I') => out.push_str(&machine.as_str().replace('-', "/")),
+                Some(next) => {
+                    out.push('%');
+                    out.push(next);
+                }
+                None => out.push('%'),
+            }
+        }
+        out
     }
 }
 
@@ -558,6 +585,19 @@ mod tests {
             SystemdPaths.helper_socket(&name, "virtiofsd", &tag),
             "%t/virtiofsd/%i-home/virtiofsd.sock"
         );
+    }
+
+    #[test]
+    fn helper_values_name_the_machine() {
+        let name: UnitName = "a-b".parse().unwrap();
+        for (value, written) in [
+            ("%S/qemu-system/%i/x", "%S/qemu-system/a-b/x"),
+            ("/srv/%I/x", "/srv/a/b/x"),
+            ("%%i-%U-%n%", "%%i-%U-%n%"),
+            ("%%%i", "%%a-b"),
+        ] {
+            assert_eq!(SystemdPaths.helper_value(&name, value), written);
+        }
     }
 
     #[test]

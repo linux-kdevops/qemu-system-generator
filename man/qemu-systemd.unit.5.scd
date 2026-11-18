@@ -72,7 +72,10 @@ back, so spaces, quotes and backslashes in a value need no escaping in the
 file. Specifiers are expanded on purpose: *%i* is the machine name,
 *%t* the runtime directory root, *%S* the state directory root, *%h* the
 home directory, *%U* and *%G* the user and group id. See
-*systemd.unit*(5), "Specifiers".
+*systemd.unit*(5), "Specifiers". A *[virtiofsd]* value goes into the
+daemon's service, whose instance is _name-tag_. The generator writes
+out *%i* and *%I* there as the machine's unit expands them; the other
+specifiers that name a unit, such as *%n*, name the daemon's.
 
 ## Drop-ins
 
@@ -205,7 +208,8 @@ flag, in file order; *virtiofsd --help* is the reference.
 
 *shared-dir=*
 	Read for *RequiresMountsFor=* on the daemon's unit when it is an
-	absolute path without specifiers; otherwise passed on like any key.
+	absolute path that holds no specifier once *%i* and *%I* are written
+	out; otherwise passed on like any key.
 
 The generator runs the daemon socket-activated, appending *--fd=3* to its
 command line, so *socket-path=* and *socket=* must not be set. On the

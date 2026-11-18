@@ -226,11 +226,11 @@ fn qemu_arg(entry: &Entry) -> Arg {
 
 /// A virtiofsd option line as the file wrote it: `--key=value`, one
 /// word, which its clap parser reads for every option.
-fn virtiofsd_arg(entry: &Entry) -> Arg {
-    if entry.value.is_empty() {
-        vec![format!("--{}", entry.key)]
+fn virtiofsd_arg(key: &str, value: &str) -> Arg {
+    if value.is_empty() {
+        vec![format!("--{key}")]
     } else {
-        vec![format!("--{}={}", entry.key, entry.value)]
+        vec![format!("--{key}={value}")]
     }
 }
 
@@ -314,9 +314,12 @@ fn observe<'a>(entries: &[&'a Entry]) -> Result<Observed<'a>, DecodeError> {
     Ok(seen)
 }
 
-/// One `[virtiofsd]` section, whose tag must be new among `helpers`.
+/// One `[virtiofsd]` section of `machine`, whose tag must be new among
+/// `helpers`.
 fn decode_helper(
     section: &Section,
+    machine: &UnitName,
+    paths: &impl Paths,
     binary: &str,
     helpers: &[Helper],
 ) -> Result<Helper, DecodeError> {
@@ -343,16 +346,21 @@ fn decode_helper(
             tag,
         });
     }
-    let requires_mounts = section
+    let values: Vec<(&str, String)> = section
         .entries
         .iter()
-        .filter(|e| e.key == "shared-dir" && e.value.starts_with('/') && !e.value.contains('%'))
-        .map(|e| e.value.clone())
+        .map(|e| (e.key.as_str(), paths.helper_value(machine, &e.value)))
         .collect();
-    let args = section
-        .entries
+    let requires_mounts = values
         .iter()
-        .map(virtiofsd_arg)
+        .filter(|(key, value)| {
+            *key == "shared-dir" && value.starts_with('/') && !value.contains('%')
+        })
+        .map(|(_, value)| value.clone())
+        .collect();
+    let args = values
+        .iter()
+        .map(|(key, value)| virtiofsd_arg(key, value))
         .chain(std::iter::once(vec!["--fd=3".to_owned()]))
         .collect();
     Ok(Helper {
@@ -428,7 +436,13 @@ pub fn decode(
 
     let mut helpers: Vec<Helper> = Vec::new();
     for section in file.sections_named(VIRTIOFSD_SECTION) {
-        helpers.push(decode_helper(section, &vm.virtiofsd_binary, &helpers)?);
+        helpers.push(decode_helper(
+            section,
+            machine,
+            paths,
+            &vm.virtiofsd_binary,
+            &helpers,
+        )?);
     }
 
     // The command line: the file's lines, then what the lifecycle adds.
@@ -488,6 +502,10 @@ mod tests {
 
         fn helper_socket(&self, machine: &UnitName, program: &str, tag: &Tag) -> String {
             format!("/run/{program}/{machine}-{tag}.sock")
+        }
+
+        fn helper_value(&self, machine: &UnitName, value: &str) -> String {
+            value.replace("{machine}", machine.as_str())
         }
     }
 
@@ -583,6 +601,20 @@ mod tests {
                 "-qmp unix:/run/qemu-system/vm/qmp.sock,server=on,wait=off",
             ]
         );
+    }
+
+    #[test]
+    fn helper_values_are_the_launchers() {
+        let plan = decode_text(
+            "[QEMU]\nm=2G\n[virtiofsd]\nshared-dir=/srv/{machine}/a\ntag=a\ncache={machine}\n",
+        )
+        .unwrap();
+        let words: Vec<_> = plan.helpers[0].args.iter().map(|a| a.join(" ")).collect();
+        assert_eq!(
+            words,
+            ["--shared-dir=/srv/vm/a", "--tag=a", "--cache=vm", "--fd=3"]
+        );
+        assert_eq!(plan.helpers[0].requires_mounts, ["/srv/vm/a"]);
     }
 
     #[test]
