@@ -328,7 +328,25 @@ fn helper_socket(source: &Source, program: &str, documentation: &str) -> String 
     unit.text
 }
 
-fn helper_service(source: &Source, machine: &str, helper: &Helper) -> String {
+/// `dir` as a `StateDirectory=` name when it is the state directory of
+/// the machine or lies in it. `systemd.exec(5)` reads that value as a
+/// list of words, each a relative path that may end in `:` and a link
+/// name, so a component with a space, a colon or a specifier is not
+/// taken.
+fn state_directory(program: &str, name: &UnitName, dir: &str) -> Option<String> {
+    let state = format!("{program}/{name}");
+    let below = dir.strip_prefix("%S/")?.strip_prefix(&state)?;
+    let plain = |component: &str| {
+        !matches!(component, "" | "." | "..")
+            && component
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+    };
+    (below.is_empty() || below.strip_prefix('/')?.split('/').all(plain))
+        .then(|| format!("{state}{below}"))
+}
+
+fn helper_service(source: &Source, program: &str, machine: &str, helper: &Helper) -> String {
     let mut unit = UnitText::new(&source.path);
     unit.line(format_args!(
         "Description={} Service for %i",
@@ -340,11 +358,20 @@ fn helper_service(source: &Source, machine: &str, helper: &Helper) -> String {
     ));
     unit.line("StopWhenUnneeded=yes");
     unit.line(format_args!("Before={machine}"));
-    for mount in &helper.requires_mounts {
-        unit.line(format_args!("RequiresMountsFor={mount}"));
+    for dir in &helper.shared_dirs {
+        if dir.starts_with('/') && !dir.contains('%') {
+            unit.line(format_args!("RequiresMountsFor={dir}"));
+        }
     }
     unit.section("Service");
     unit.line("Type=simple");
+    // The helper starts before the machine, whose unit makes only the
+    // state directory itself.
+    for dir in &helper.shared_dirs {
+        if let Some(state) = state_directory(program, &source.name, dir) {
+            unit.line(format_args!("StateDirectory={state}"));
+        }
+    }
     unit.exec(
         "ExecStart",
         "",
@@ -498,7 +525,7 @@ pub fn emit(
         });
         files.push(GeneratedFile {
             path: PathBuf::from(format!("{stem}.service")),
-            text: helper_service(source, &service, helper),
+            text: helper_service(source, plan.program, &service, helper),
         });
     }
     Output {
@@ -597,6 +624,32 @@ mod tests {
             ("%%%i", "%%a-b"),
         ] {
             assert_eq!(SystemdPaths.helper_value(&name, value), written);
+        }
+    }
+
+    #[test]
+    fn state_directories() {
+        let name: UnitName = "a-b".parse().unwrap();
+        for (dir, state) in [
+            ("%S/qemu-system/a-b", Some("qemu-system/a-b")),
+            (
+                "%S/qemu-system/a-b/results/1.0",
+                Some("qemu-system/a-b/results/1.0"),
+            ),
+            ("%S/qemu-system/a-b-c/results", None),
+            ("%S/qemu-system/a-b/", None),
+            ("%S/qemu-system/a-b/../x", None),
+            ("%S/qemu-system/a-b/x y", None),
+            ("%S/qemu-system/a-b/x:y", None),
+            ("%S/qemu-system/a-b/%h", None),
+            ("%S/virtiofsd/a-b/x", None),
+            ("/var/lib/qemu-system/a-b/x", None),
+        ] {
+            assert_eq!(
+                state_directory("qemu-system", &name, dir).as_deref(),
+                state,
+                "{dir}"
+            );
         }
     }
 

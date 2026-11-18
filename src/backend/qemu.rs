@@ -351,11 +351,9 @@ fn decode_helper(
         .iter()
         .map(|e| (e.key.as_str(), paths.helper_value(machine, &e.value)))
         .collect();
-    let requires_mounts = values
+    let shared_dirs = values
         .iter()
-        .filter(|(key, value)| {
-            *key == "shared-dir" && value.starts_with('/') && !value.contains('%')
-        })
+        .filter(|(key, _)| *key == "shared-dir")
         .map(|(_, value)| value.clone())
         .collect();
     let args = values
@@ -369,7 +367,7 @@ fn decode_helper(
         tag,
         binary: binary.to_owned(),
         args,
-        requires_mounts,
+        shared_dirs,
     })
 }
 
@@ -581,8 +579,8 @@ mod tests {
         .unwrap();
         let tags: Vec<_> = plan.helpers.iter().map(|h| h.tag.to_string()).collect();
         assert_eq!(tags, ["a", "b"]);
-        assert_eq!(plan.helpers[0].requires_mounts, ["/path/to/a"]);
-        assert_eq!(plan.helpers[1].requires_mounts, [] as [String; 0]);
+        assert_eq!(plan.helpers[0].shared_dirs, ["/path/to/a"]);
+        assert_eq!(plan.helpers[1].shared_dirs, ["%h"]);
         assert_eq!(plan.helpers[0].binary, VIRTIOFSD);
         let words: Vec<_> = plan.helpers[0].args.iter().map(|a| a.join(" ")).collect();
         assert_eq!(
@@ -614,7 +612,7 @@ mod tests {
             words,
             ["--shared-dir=/srv/vm/a", "--tag=a", "--cache=vm", "--fd=3"]
         );
-        assert_eq!(plan.helpers[0].requires_mounts, ["/srv/vm/a"]);
+        assert_eq!(plan.helpers[0].shared_dirs, ["/srv/vm/a"]);
     }
 
     #[test]

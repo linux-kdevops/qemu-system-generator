@@ -199,6 +199,7 @@ Before=qemu-system@fstests-btrfs.service
 
 [Service]
 Type=simple
+StateDirectory=qemu-system/fstests-btrfs/results
 ExecStart=@VIRTIOFSD@ \
     --shared-dir=%S/qemu-system/fstests-btrfs/results \
     --tag=results \
@@ -296,6 +297,7 @@ Before=qemu-system@fstests-xfs.service
 
 [Service]
 Type=simple
+StateDirectory=qemu-system/fstests-xfs/results
 ExecStart=@VIRTIOFSD@ \
     --shared-dir=%S/qemu-system/fstests-xfs/results \
     --tag=results \

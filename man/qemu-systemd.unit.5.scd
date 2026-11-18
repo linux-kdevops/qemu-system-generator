@@ -207,9 +207,15 @@ flag, in file order; *virtiofsd --help* is the reference.
 	cannot handle.
 
 *shared-dir=*
-	Read for *RequiresMountsFor=* on the daemon's unit when it is an
-	absolute path that holds no specifier once *%i* and *%I* are written
-	out; otherwise passed on like any key.
+	Passed on like any key, and read for two directives of the daemon's
+	unit. An absolute path that holds no specifier once *%i* and *%I* are
+	written out gets a *RequiresMountsFor=*. The machine's state
+	directory, _%S/qemu-system/%i_, or a directory in it gets a
+	*StateDirectory=*, so systemd creates it: the daemon starts before
+	the machine and refuses a directory that does not exist. This needs
+	each component below the state directory to be letters, digits,
+	dot, underscore and dash, and not _._ or _.._. Any other directory
+	has to exist.
 
 The generator runs the daemon socket-activated, appending *--fd=3* to its
 command line, so *socket-path=* and *socket=* must not be set. On the

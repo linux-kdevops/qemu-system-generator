@@ -76,9 +76,10 @@ pub struct Helper {
     pub tag: Tag,
     pub binary: String,
     pub args: Vec<Arg>,
-    /// Host paths the daemon serves; the launcher orders it after their
-    /// mounts.
-    pub requires_mounts: Vec<String>,
+    /// Host directories the daemon serves, as its command line names
+    /// them. The launcher orders the daemon after their mounts and
+    /// creates the ones in the machine's state directory.
+    pub shared_dirs: Vec<String>,
 }
 
 /// A guest shutdown asked for over SSH, before the backend's own
