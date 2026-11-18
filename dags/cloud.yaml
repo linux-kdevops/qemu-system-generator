@@ -2,7 +2,8 @@
 description: >-
   Fetch the Debian, Fedora and Ubuntu cloud images, write their cloud-init
   seeds, and boot each distribution's machine with its peer, one pair at a
-  time: log in, and have the two ping each other.
+  time: log in, have the two ping each other, and check that a file the
+  guest leaves in its results share lands in the machine's state directory.
 working_dir: ..
 type: chain
 
