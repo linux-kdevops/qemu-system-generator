@@ -25,11 +25,12 @@ extensions = [
 copybutton_exclude = ".linenos, .gp, .go"
 copybutton_prompt_text = ""
 
-# A guide includes the bootstrap/_*.rst fragments; they are no page of their own.
+# A page includes the _*.rst fragments; they are no page of their own.
 exclude_patterns = [
     "_build",
     "_generated",
     "bootstrap/_*.rst",
+    "getting-started/_*.rst",
 ]
 
 html_theme = "pydata_sphinx_theme"

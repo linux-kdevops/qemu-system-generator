@@ -4,10 +4,6 @@
 Installation
 ============
 
-The generator is built with `Nix`_ and installs per user without root,
-system-wide, or through a `NixOS`_ module. On `Debian`_ it also builds as
-a package, without Nix. Each starts from a checkout of `this repository`_:
-
 .. code-block:: console
    :caption: host
    :class: cmd-host
@@ -17,154 +13,197 @@ a package, without Nix. Each starts from a checkout of `this repository`_:
 
 .. _install-user:
 
-Per-user installation
-=====================
+User package
+============
 
-Add it to your Nix profile with :cmd:`nix profile add`, from the checkout:
+The generator installs for your user under ``~/.local/``, where the UAPI
+group's `Linux File System Hierarchy`_ puts a user package. First install
+what the build and the machines' units need:
+
+.. tab-set::
+   :sync-group: distro
+
+   .. tab-item:: Debian
+      :sync: debian
+
+      .. code-block:: console
+         :class: cmd-host
+
+         $ sudo apt install make cargo scdoc virtiofsd socat qemu-system-x86
+
+      On arm64, ``qemu-system-arm`` in place of ``qemu-system-x86``.
+
+   .. tab-item:: Fedora
+      :sync: fedora
+
+      .. code-block:: console
+         :class: cmd-host
+
+         $ sudo dnf install make cargo scdoc virtiofsd socat qemu-system-x86
+
+      On arm64, ``qemu-system-aarch64`` in place of ``qemu-system-x86``.
+
+   .. tab-item:: Ubuntu
+      :sync: ubuntu
+
+      Ubuntu 26.04 or later, for Rust 1.85:
+
+      .. code-block:: console
+         :class: cmd-host
+
+         $ sudo apt install make cargo scdoc virtiofsd socat qemu-system-x86
+
+      On arm64, ``qemu-system-arm`` in place of ``qemu-system-x86``.
+
+   .. tab-item:: Nix
+      :sync: nix
+
+      Nix installs `QEMU`_, `virtiofsd`_ and :cmd:`socat` with the
+      generator. Skip the ``make`` steps below:
+
+      .. code-block:: console
+         :class: cmd-host
+
+         $ nix profile add .
+         $ systemctl --user enable --now \
+             ~/.nix-profile/lib/systemd/user/qemu-system-generator.service \
+             ~/.nix-profile/lib/systemd/user/qemu-system-generator.path
+
+      With `use-xdg-base-directories`_, the profile's link is
+      ``~/.local/state/nix/profile``. To upgrade:
+
+      .. code-block:: console
+         :class: cmd-host
+
+         $ nix profile upgrade qemu-system-generator
+         $ systemctl --user daemon-reload
+         $ systemctl --user start qemu-system-generator.service
+
+      These units are linked in ``~/.config/systemd/user/`` and hide those
+      of ``make install``. To remove them, and the generator:
+
+      .. code-block:: console
+         :class: cmd-host
+
+         $ systemctl --user stop qemu-system-generator.path
+         $ systemctl --user disable \
+             qemu-system-generator.service qemu-system-generator.path
+         $ nix profile remove qemu-system-generator
+
+Build, install and enable:
 
 .. code-block:: console
    :class: cmd-host
 
-   $ nix profile add .
-   $ qemu-system-generator --help
-   Usage: qemu-system-generator [--user|--system] [--dryrun] [NORMAL_DIR [EARLY_DIR LATE_DIR]]
-          qemu-system-generator --version
-          qemu-system-generator --help
+   $ make
+   $ make install enable
 
-   Reads .qemu files from the search path (see qemu-systemd.unit(5)) and
-   writes systemd units into NORMAL_DIR. With --dryrun the units are printed
-   instead. The scope comes from --user/--system, else $SYSTEMD_SCOPE, else
-   the effective user id.
-
-Enable the two user units that run it, through the profile's link,
-``~/.nix-profile`` (``~/.local/state/nix/profile`` with
-`use-xdg-base-directories`_):
-
-.. code-block:: console
-   :class: cmd-host
-
-   $ systemctl --user enable --now \
-       ~/.nix-profile/lib/systemd/user/qemu-system-generator.service \
-       ~/.nix-profile/lib/systemd/user/qemu-system-generator.path
-
-:cmd:`systemctl` links the units by the path it is given, not by the store
-path behind it, so an upgrade is a :cmd:`nix profile upgrade`, a reload
-that loads the new units, and a run of the new generator:
-
-.. code-block:: console
-   :class: cmd-host
-
-   $ nix profile upgrade qemu-system-generator
-   $ systemctl --user daemon-reload
-   $ systemctl --user start qemu-system-generator.service
+``make install enable`` again upgrades, and ``make uninstall`` removes it.
+``prefix`` moves the install. The machines' units call
+``/usr/bin/qemu-system-x86_64`` on x86-64 or ``/usr/bin/qemu-system-aarch64``
+on arm64, and ``/usr/libexec/virtiofsd``; the variables in ``build.rs``
+change these paths.
 
 .. note::
 
-   `systemd`_ runs user generators only from the directories
-   :cmd:`systemd.generator(7)` lists, such as
-   ``/etc/systemd/user-generators/``. None of them is in your home, so a
-   user manager never runs the one in your profile on its own. The two
-   units do it instead. The service turns every ``.qemu`` file in
-   ``~/.config/qemu/systemd/`` into units and reloads the manager; it runs
-   at login, and the :cmd:`systemd.path(5)` unit runs it again whenever
-   that directory changes.
+   ``make uninstall`` leaves the machines running, and the units the
+   generator wrote in ``$XDG_RUNTIME_DIR/systemd/user/`` until your last
+   session ends. ``make clean-units`` stops every machine, as
+   ``systemctl --user stop`` does, and removes those units;
+   ``make stop`` only stops the machines:
 
-System-wide installation
-========================
+   .. code-block:: console
+      :class: cmd-host
 
-On a distribution other than NixOS, the same build serves the system
-manager and every user manager. systemd runs a generator linked from
-``/etc/systemd/system-generators/`` or ``/etc/systemd/user-generators/``
-at boot and on each ``daemon-reload`` (:cmd:`systemd.generator(7)`), and
-the build ships a link for each. Build it as yourself; then, as root,
-point a profile at the build and link both generators from it.
+      $ make uninstall clean-units
 
-Root needs the experimental features too: the line in your own
-``~/.config/nix/nix.conf`` does not reach root (`configuration file`_).
-Enable them for every user:
+.. note::
 
-.. code-block:: console
-   :class: cmd-host
+   A user manager runs no generator from your home
+   (:cmd:`systemd.generator(7)`), so ``qemu-system-generator.service``
+   runs it at login, and ``qemu-system-generator.path`` again whenever
+   ``~/.config/qemu/systemd/`` changes.
 
-   $ echo 'experimental-features = nix-command flakes' \
-       | sudo tee --append /etc/nix/nix.conf
+System package
+==============
 
-Then build and install:
+A system package runs the generator for the system manager and every
+user manager. Leave out the :ref:`user package <install-user>`, or each
+machine's units are generated twice. Fedora has none yet.
 
-.. code-block:: console
-   :class: cmd-host
+.. tab-set::
+   :sync-group: distro
 
-   $ out=$(nix build --print-out-paths --no-link)
-   $ sudo "$(command -v nix)" build \
-       --profile /nix/var/nix/profiles/qemu-system-generator "$out"
-   $ sudo mkdir --parents /etc/systemd/system-generators /etc/systemd/user-generators
-   $ sudo ln --symbolic --force \
-       /nix/var/nix/profiles/qemu-system-generator/lib/systemd/system-generators/qemu-system-system-generator \
-       /etc/systemd/system-generators/
-   $ sudo ln --symbolic --force \
-       /nix/var/nix/profiles/qemu-system-generator/lib/systemd/user-generators/qemu-system-user-generator \
-       /etc/systemd/user-generators/
-   $ sudo systemctl daemon-reload
+   .. tab-item:: Debian
+      :sync: debian
 
-The profile keeps the build from garbage collection, and running the
-first two commands again moves it to a newer build. A user manager picks
-the generator up at its next ``daemon-reload`` or login.
-Leave out the user units of the :ref:`per-user installation
-<install-user>`, or every machine's units are generated twice.
+      .. include:: _deb-package.rst
 
-At boot, systemd runs generators before it mounts most file systems
-(:cmd:`systemd.generator(7)`), so ``/nix`` must be on the root file system,
-as the Nix installer puts it.
+   .. tab-item:: Ubuntu
+      :sync: ubuntu
 
-The system manager reads ``.qemu`` files from ``/etc/qemu/systemd/``, and a
-user's manager from ``~/.config/qemu/systemd/``;
-:doc:`qemu-systemd.unit(5) </man/qemu-systemd.unit.5>` has the full search
-path.
+      Ubuntu 26.04 or later, for Rust 1.85:
 
-.. _install-debian:
+      .. include:: _deb-package.rst
 
-On Debian
-=========
+   .. tab-item:: Nix
+      :sync: nix
 
-``debian/`` builds a package with Debian's own :cmd:`cargo`. The
-generator has no crate dependency, so the build downloads nothing:
+      Root needs the experimental features too, since your
+      ``~/.config/nix/nix.conf`` does not reach it (`configuration file`_):
 
-.. code-block:: console
-   :class: cmd-host
+      .. code-block:: console
+         :class: cmd-host
 
-   $ sudo apt install build-essential debhelper cargo scdoc
-   $ dpkg-buildpackage --no-sign --build=binary
-   $ sudo apt install ../qemu-system-generator_0.1.0_amd64.deb
+         $ echo 'experimental-features = nix-command flakes' \
+             | sudo tee --append /etc/nix/nix.conf
 
-The package installs the generator for the system manager and every user
-manager, under ``/usr/lib/systemd/system-generators/`` and
-``/usr/lib/systemd/user-generators/``, with the manual pages and the
-examples. A user manager picks it up at its next ``daemon-reload`` or
-login. As with the system-wide installation, leave out the user units of
-the :ref:`per-user installation <install-user>`.
+      Build as yourself, point a root profile at the build, and link both
+      generators from it:
 
-On NixOS
-========
+      .. code-block:: console
+         :class: cmd-host
 
-The flake's `NixOS`_ module installs the generator for the system manager
-and every user manager. Add the flake as an input of your system's flake,
-add ``qemu-system-generator.nixosModules.default`` to its modules, and
-enable it:
+         $ out=$(nix build --print-out-paths --no-link)
+         $ sudo "$(command -v nix)" build \
+             --profile /nix/var/nix/profiles/qemu-system-generator "$out"
+         $ sudo mkdir --parents /etc/systemd/system-generators /etc/systemd/user-generators
+         $ sudo ln --symbolic --force \
+             /nix/var/nix/profiles/qemu-system-generator/lib/systemd/system-generators/qemu-system-system-generator \
+             /etc/systemd/system-generators/
+         $ sudo ln --symbolic --force \
+             /nix/var/nix/profiles/qemu-system-generator/lib/systemd/user-generators/qemu-system-user-generator \
+             /etc/systemd/user-generators/
+         $ sudo systemctl daemon-reload
 
-.. code-block:: nix
-   :caption: configuration.nix
+      The first two commands again upgrade. ``/nix`` must be on the root
+      file system: systemd runs generators before it mounts most others
+      (:cmd:`systemd.generator(7)`).
 
-   {
-     virtualisation.qemu-system-generator.enable = true;
-   }
+   .. tab-item:: NixOS
+      :sync: nixos
 
-``units`` installs ``.qemu`` files under ``/etc/qemu/systemd/`` from the
-configuration, by name, as text or as a path.
+      Add the flake as an input of your system's flake and
+      ``qemu-system-generator.nixosModules.default`` to its modules, then
+      enable the `NixOS`_ module:
 
-.. _this repository: https://github.com/linux-kdevops/qemu-system-generator
-.. _Debian: https://www.debian.org
+      .. code-block:: nix
+         :caption: configuration.nix
+
+         {
+           virtualisation.qemu-system-generator.enable = true;
+         }
+
+      Its ``units`` option installs ``.qemu`` files under
+      ``/etc/qemu/systemd/``, by name, as text or as a path.
+
+The system manager reads ``.qemu`` files from ``/etc/qemu/systemd/``, a
+user's from ``~/.config/qemu/systemd/``
+(:doc:`qemu-systemd.unit(5) </man/qemu-systemd.unit.5>`).
+
+.. _Linux File System Hierarchy: https://uapi-group.org/specifications/specs/linux_file_system_hierarchy/
+.. _QEMU: https://www.qemu.org/docs/master/system/invocation.html
+.. _virtiofsd: https://gitlab.com/virtio-fs/virtiofsd
 .. _NixOS: https://nixos.org/manual/nixos/stable/
 .. _use-xdg-base-directories: https://nix.dev/manual/nix/latest/command-ref/conf-file.html#conf-use-xdg-base-directories
-.. _Nix: https://nix.dev/manual/nix/latest/
-.. _systemd: https://systemd.io
 .. _configuration file: https://nix.dev/manual/nix/latest/command-ref/conf-file.html#configuration-file
