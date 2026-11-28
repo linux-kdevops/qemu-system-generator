@@ -340,7 +340,10 @@ The daemon's socket listens on _%t/virtiofsd/name-tag/virtiofsd.sock_,
 with *SocketMode=0660* so that only the manager's user and group can
 connect, and its service stops when nothing needs it
 (*StopWhenUnneeded=*). It is ordered *Before=* the machine so that it
-outlives the guest's unmount during shutdown. Both carry
+outlives the guest's unmount during shutdown. The socket also stops when
+nothing needs it, and both are *PartOf=* the machine, so they stop when
+it ends and restart when it restarts: each start of the machine listens
+on a socket opened from the unit as it is then. Both carry
 *Documentation=* naming virtiofsd's project page and *systemd.socket*(5)
 or *systemd.service*(5).
 

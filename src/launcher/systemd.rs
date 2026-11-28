@@ -309,12 +309,17 @@ fn machine_service(source: &Source, file: &UnitFile, plan: &Plan, scope: Scope) 
     unit.text
 }
 
-fn helper_socket(source: &Source, program: &str, documentation: &str) -> String {
+fn helper_socket(source: &Source, program: &str, machine: &str, documentation: &str) -> String {
     let mut unit = UnitText::new(&source.path);
     unit.line(format_args!("Description={program} Socket for %i"));
     unit.line(format_args!(
         "Documentation={documentation} man:systemd.socket(5)"
     ));
+    // A reload that leaves a listening socket without its fd breaks every
+    // later activation, so the socket closes with the machine however it
+    // ends, and each start of the machine opens it again.
+    unit.line("StopWhenUnneeded=yes");
+    unit.line(format_args!("PartOf={machine}"));
     unit.section("Socket");
     unit.line(format_args!(
         "ListenStream={}",
@@ -357,6 +362,9 @@ fn helper_service(source: &Source, program: &str, machine: &str, helper: &Helper
         helper.documentation
     ));
     unit.line("StopWhenUnneeded=yes");
+    // A socket refuses to start while its service runs, so a restart of
+    // the machine restarts this too.
+    unit.line(format_args!("PartOf={machine}"));
     unit.line(format_args!("Before={machine}"));
     for dir in &helper.shared_dirs {
         if dir.starts_with('/') && !dir.contains('%') {
@@ -521,7 +529,7 @@ pub fn emit(
         let stem = helper_stem(&source.name, helper.program, &helper.tag);
         files.push(GeneratedFile {
             path: PathBuf::from(format!("{stem}.socket")),
-            text: helper_socket(source, helper.program, helper.documentation),
+            text: helper_socket(source, helper.program, &service, helper.documentation),
         });
         files.push(GeneratedFile {
             path: PathBuf::from(format!("{stem}.service")),

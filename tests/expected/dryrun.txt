@@ -79,6 +79,8 @@ WantedBy=machines.target
 SourcePath=@EXAMPLES@/fedora.qemu
 Description=virtiofsd Socket for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@fedora.service
 
 [Socket]
 ListenStream=%t/virtiofsd/%i/virtiofsd.sock
@@ -92,6 +94,7 @@ SourcePath=@EXAMPLES@/fedora.qemu
 Description=virtiofsd Service for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
 StopWhenUnneeded=yes
+PartOf=qemu-system@fedora.service
 Before=qemu-system@fedora.service
 
 [Service]
@@ -182,6 +185,8 @@ WantedBy=machines.target
 SourcePath=@EXAMPLES@/fstests-btrfs.qemu
 Description=virtiofsd Socket for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@fstests-btrfs.service
 
 [Socket]
 ListenStream=%t/virtiofsd/%i/virtiofsd.sock
@@ -195,6 +200,7 @@ SourcePath=@EXAMPLES@/fstests-btrfs.qemu
 Description=virtiofsd Service for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
 StopWhenUnneeded=yes
+PartOf=qemu-system@fstests-btrfs.service
 Before=qemu-system@fstests-btrfs.service
 
 [Service]
@@ -280,6 +286,8 @@ WantedBy=machines.target
 SourcePath=@EXAMPLES@/fstests-xfs.qemu
 Description=virtiofsd Socket for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@fstests-xfs.service
 
 [Socket]
 ListenStream=%t/virtiofsd/%i/virtiofsd.sock
@@ -293,6 +301,7 @@ SourcePath=@EXAMPLES@/fstests-xfs.qemu
 Description=virtiofsd Service for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
 StopWhenUnneeded=yes
+PartOf=qemu-system@fstests-xfs.service
 Before=qemu-system@fstests-xfs.service
 
 [Service]
@@ -374,6 +383,8 @@ DeviceAllow=char-pts rw
 SourcePath=@EXAMPLES@/microvm.qemu
 Description=virtiofsd Socket for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@microvm.service
 
 [Socket]
 ListenStream=%t/virtiofsd/%i/virtiofsd.sock
@@ -387,6 +398,7 @@ SourcePath=@EXAMPLES@/microvm.qemu
 Description=virtiofsd Service for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
 StopWhenUnneeded=yes
+PartOf=qemu-system@microvm.service
 Before=qemu-system@microvm.service
 
 [Service]
@@ -496,6 +508,8 @@ WantedBy=machines.target
 SourcePath=@EXAMPLES@/nixos.qemu
 Description=virtiofsd Socket for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@nixos.service
 
 [Socket]
 ListenStream=%t/virtiofsd/%i/virtiofsd.sock
@@ -509,6 +523,7 @@ SourcePath=@EXAMPLES@/nixos.qemu
 Description=virtiofsd Service for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
 StopWhenUnneeded=yes
+PartOf=qemu-system@nixos.service
 Before=qemu-system@nixos.service
 RequiresMountsFor=/nix/store
 
@@ -530,6 +545,8 @@ ExecStart=@VIRTIOFSD@ \
 SourcePath=@EXAMPLES@/nixos.qemu
 Description=virtiofsd Socket for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@nixos.service
 
 [Socket]
 ListenStream=%t/virtiofsd/%i/virtiofsd.sock
@@ -543,6 +560,7 @@ SourcePath=@EXAMPLES@/nixos.qemu
 Description=virtiofsd Service for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
 StopWhenUnneeded=yes
+PartOf=qemu-system@nixos.service
 Before=qemu-system@nixos.service
 RequiresMountsFor=/path/to/kernel/lib/modules
 
@@ -566,6 +584,8 @@ ExecStart=@VIRTIOFSD@ \
 SourcePath=@EXAMPLES@/nixos.qemu
 Description=virtiofsd Socket for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.socket(5)
+StopWhenUnneeded=yes
+PartOf=qemu-system@nixos.service
 
 [Socket]
 ListenStream=%t/virtiofsd/%i/virtiofsd.sock
@@ -579,6 +599,7 @@ SourcePath=@EXAMPLES@/nixos.qemu
 Description=virtiofsd Service for %i
 Documentation=https://gitlab.com/virtio-fs/virtiofsd man:systemd.service(5)
 StopWhenUnneeded=yes
+PartOf=qemu-system@nixos.service
 Before=qemu-system@nixos.service
 
 [Service]
