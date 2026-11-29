@@ -83,7 +83,7 @@ stop:
 	$(SYSTEMCTL) --user stop 'qemu-system@*.service'
 
 # The generator never removes what it wrote. Delete it as the service's
-# ExecStartPre= lines do, once no machine runs from it.
+# ExecStopPost= lines do, once no machine runs from it.
 clean-units: stop
 	find "$${XDG_RUNTIME_DIR:?}/systemd/user" -maxdepth 1 -type f \
 		-exec grep --quiet --fixed-strings --line-regexp \
