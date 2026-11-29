@@ -45,6 +45,13 @@ jobs:
           nix develop --ignore-env --keep-env-var HOME --keep-env-var XDG_RUNTIME_DIR
           --command dagu --config config.yaml status ${{ matrix.dag }}
 
+      # Each machine's console is its unit's output.
+      - name: Keep the machines' journal
+        if: always()
+        run: >-
+          journalctl --user --unit 'qemu-system*' --no-pager
+          > ~/.local/state/qemu-system-generator/dagu/logs/journal.txt
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
