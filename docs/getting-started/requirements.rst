@@ -12,6 +12,11 @@ instead: its package names those programs by their store paths, so Nix
 installs them with the generator and the host needs no QEMU package from
 its distribution.
 
+Both work. Nix is recommended because it pins the version of every tool
+it installs. Two hosts then run identical builds of each tool, and a
+change to a distribution's archive reaches a host only when the pin
+moves.
+
 systemd
 =======
 
