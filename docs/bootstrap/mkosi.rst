@@ -79,6 +79,7 @@ it:
    [Build]
    ToolsTree=default
    ToolsTreeDistribution=debian
+   ToolsTreeProfiles=misc,runtime
    ToolsTreePackages=udev
    SandboxTrees=keyring/share/keyrings:/usr/share/keyrings
 
@@ -87,6 +88,12 @@ Debian ships systemd-boot's EFI binary apart from the tool, in
 without it nixpkgs' mkosi stops at ``systemd-hwdb not found``.
 ``ToolsTreeDistribution=debian`` pins the tools tree to the image's
 distribution; by default the host's distribution decides it.
+``ToolsTreeProfiles=`` keeps mkosi's default profiles but
+``package-manager``, the package managers of other distributions, which
+a Debian image does not use. Nix does not pin the tools tree: each build
+installs it from Debian testing as the archive stands that day, so a
+package dropped from testing can stop a build that passed the day
+before.
 
 A file under ``mkosi.extra/`` is copied into the image at the same path.
 Root takes the key from :ref:`host-ssh`:
@@ -174,7 +181,7 @@ installed in ``CacheDirectory=``, and a later build starts from there:
 
    --- a/bootstrap/mkosi/mkosi.conf
    +++ b/bootstrap/mkosi/mkosi.conf
-   @@ -21,9 +21,41 @@ Packages=
+   @@ -21,10 +21,42 @@ Packages=
             udev
             dbus
             openssh-server
@@ -212,6 +219,7 @@ installed in ``CacheDirectory=``, and a later build starts from there:
    +        src/xfstests-dev:xfstests-dev
     ToolsTree=default
     ToolsTreeDistribution=debian
+    ToolsTreeProfiles=misc,runtime
     ToolsTreePackages=udev
     SandboxTrees=keyring/share/keyrings:/usr/share/keyrings
    +Incremental=yes
