@@ -49,7 +49,7 @@ jobs:
       - name: Keep the machines' journal
         if: always()
         run: >-
-          journalctl --user --unit 'qemu-system*' --no-pager
+          journalctl --user --no-pager
           > ~/.local/state/qemu-system-generator/dagu/logs/journal.txt
 
       - uses: actions/upload-artifact@v7
