@@ -46,12 +46,9 @@ steps:
   - id: machine_start
     run: steps/machine/start --name bootstrap-nested
 
-  # cloud-init installs Nix, machined and busybox before boot completes,
-  # in about a minute. Dagu does not retry an attempt that times out, so
-  # a boot that hangs fails the DAG.
+  # cloud-init installs Nix, machined and busybox before boot completes.
   - id: machine_wait
     run: steps/machine/wait --name bootstrap-nested
-    timeout_sec: 600
     retry_policy:
       limit: 120
       interval_sec: 5
@@ -69,7 +66,6 @@ steps:
 
   - id: machine_wait_reboot
     run: steps/machine/wait --name bootstrap-nested
-    timeout_sec: 600
     retry_policy:
       limit: 60
       interval_sec: 5

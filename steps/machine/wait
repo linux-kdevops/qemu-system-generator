@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: copyleft-next-0.3.1
 ## Usage: steps/machine/wait --name VM [--base FILE]
 ##
-## Ask the machine over SSH whether its systemd has finished starting up,
-## and wait for the answer. A guest that comes up degraded counts as up;
-## one that does not answer yet fails, so run it again until it passes:
+## Ask the machine over SSH whether its systemd has finished starting up.
+## A guest that comes up degraded counts as up; one that does not answer
+## yet or is still starting fails, so run it again until it passes:
 ##
 ##   nix develop --ignore-env --keep-env-var HOME \
 ##       --command steps/machine/wait --name bootstrap-disk
@@ -24,5 +24,5 @@ done
 . "$(dirname "$0")/../base"
 
 set -o xtrace
-state=$(ssh -F "$SSH_DIR/config" "$name" systemctl is-system-running --wait) ||
+state=$(ssh -F "$SSH_DIR/config" "$name" systemctl is-system-running) ||
 	[ "$state" = degraded ]
