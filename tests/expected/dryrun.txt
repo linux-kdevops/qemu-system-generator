@@ -469,6 +469,9 @@ ExecStart=@QEMU@ \
     -serial mon:stdio \
     -gdb unix:%t/qemu-system/%i/gdb.sock,server=on,wait=off \
     -S \
+    -trace pci_nvme* \
+    -trace -pci_nvme_irq* \
+    -D qemu.log \
     -object memory-backend-memfd,id=systemd-mem,size=4G,share=on \
     -machine memory-backend=systemd-mem \
     -chardev socket,id=systemd-virtiofs-store,path=%t/virtiofsd/%i-store/virtiofsd.sock \
