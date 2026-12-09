@@ -46,6 +46,9 @@ project adds none. The examples use the direct guide's machine,
    * - keep every guest's journal on the host
      - ``journalctl --directory ~/bootstrap/journal``
      - :ref:`usage-forward`
+   * - enable QEMU's trace events
+     - ``trace=pci_nvme*``
+     - :ref:`usage-trace`
    * - log in
      - ``ssh machine/bootstrap-direct``
      - :ref:`usage-ssh`

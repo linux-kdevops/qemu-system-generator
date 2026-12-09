@@ -43,6 +43,38 @@ nothing. ``--user-unit=`` matches your units' entries in every journal you
 can read. Reading entries that landed in the system journal needs the
 ``systemd-journal`` group.
 
+.. _usage-trace:
+
+QEMU's trace events
+===================
+
+QEMU's `trace events`_ are enabled with ``trace=`` lines in :key:`[QEMU]`,
+one line per event name or pattern. A leading ``-`` disables what the
+pattern matches. These lines enable the events of the NVMe device, without
+those of its interrupts:
+
+.. code-block:: ini
+
+   [QEMU]
+   trace=pci_nvme*
+   trace=-pci_nvme_irq*
+   D=qemu.log
+
+``qemu-system-x86_64 -trace help`` lists the events. The patterns need a
+QEMU built with the ``log`` trace backend, the default.
+
+``D=`` names the file QEMU logs to, in the machine's state directory
+(:doc:`qemu-systemd.unit(5) </man/qemu-systemd.unit.5>`). QEMU empties the
+file at each start. Without ``D=``, the events go to QEMU's standard
+error, and the journal holds them between the lines of the serial console.
+``msg=timestamp=on`` puts the time before each event.
+
+A running machine takes the same patterns over QMP (:ref:`usage-qmp`):
+
+.. code-block:: json
+
+   {"execute":"trace-event-set-state","arguments":{"name":"pci_nvme*","enable":true}}
+
 .. _usage-guest-journal:
 
 The guest's journal
@@ -167,6 +199,7 @@ needs none.
 
 .. _systemd: https://systemd.io
 .. _QEMU: https://www.qemu.org/docs/master/system/invocation.html
+.. _trace events: https://www.qemu.org/docs/master/devel/tracing.html
 .. _virtiofsd: https://gitlab.com/virtio-fs/virtiofsd
 .. _knix: https://github.com/linux-kdevops/knix
 .. _vsock: https://man7.org/linux/man-pages/man7/vsock.7.html
